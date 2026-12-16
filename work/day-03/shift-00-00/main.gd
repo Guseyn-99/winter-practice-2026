@@ -24,12 +24,21 @@ func _ready() -> void:
 	player.add_child(hit)
 	build_factory()
 	make_hud()
+	sound(preload("res://ambience.wav"), true)
 
 func _physics_process(delta: float) -> void:
 	if ended:
 		return
 	var direction := Input.get_vector("ui_left", "ui_right", "ui_up", "ui_down")
-	player.velocity = direction * 64.0
+	var sprint := (
+		Input.is_key_pressed(KEY_SHIFT)
+		and charge >= 10.0
+		and direction != Vector2.ZERO
+		and not Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)
+	)
+	player.velocity = direction * (100.0 if sprint else 64.0)
+	if sprint:
+		charge -= 14.0 * delta
 	player.move_and_slide()
 	if direction.x != 0:
 		hero.flip_h = direction.x < 0
@@ -130,6 +139,7 @@ func collect() -> void:
 		for obj in group:
 			if obj.visible and player.position.distance_to(obj.position) < 12:
 				obj.hide()
+				sound(preload("res://pickup.wav"))
 				if obj in cells:
 					charge = 100.0
 	var left := 0
@@ -148,7 +158,8 @@ func collect() -> void:
 
 func finish(won: bool) -> void:
 	ended = true
-	hud.text = "Ворота открыты. Вы спаслись!" if won else "Медведь вас догнал"
+	sound(preload("res://win.wav") if won else preload("res://loss.wav"))
+	hud.text = "Ворота открыты. Вы спаслись!" if won else "Дрон вас догнал"
 	hud.text += "     •     Enter — ещё раз"
 
 func _unhandled_key_input(event: InputEvent) -> void:
@@ -227,6 +238,16 @@ func chase(delta: float) -> void:
 		bear.position = bear.position.move_toward(target, 39.0 * delta)
 	if player.position.distance_to(bear.position) < 11.0:
 		finish(false)
+
+func sound(clip: AudioStream, looped: bool = false) -> void:
+	var speaker := AudioStreamPlayer.new()
+	add_child(speaker)
+	speaker.stream = clip
+	if looped:
+		speaker.finished.connect(speaker.play.bind(0.0))
+	else:
+		speaker.finished.connect(speaker.queue_free)
+	speaker.play()
 
 # Светящиеся лампы и гирлянды цехов
 func glow(pos: Vector2, radius: float, color: Color) -> void:
