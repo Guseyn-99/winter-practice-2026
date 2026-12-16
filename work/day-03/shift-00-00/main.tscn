@@ -1,0 +1,10 @@
+[gd_scene load_steps=2 format=3 uid="uid://p5840pgjtkwd"]
+
+[ext_resource type="Script" uid="uid://dwcngcsxs708b" path="res://main.gd" id="1_ig7tw"]
+
+[node name="Node2D" type="Node2D"]
+script = ExtResource("1_ig7tw")
+
+[node name="CharacterBody2D" type="CharacterBody2D" parent="."]
+
+[node name="Sprite2D" type="Sprite2D" parent="CharacterBody2D"]
