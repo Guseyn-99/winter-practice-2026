@@ -6,3 +6,4 @@ playsound minecraft:entity.lightning_bolt.impact hostile @p ~ ~ ~ 1 1.2
 execute if entity @p[distance=..3] run title @p actionbar {"text":"Попадание","color":"red"}
 execute unless entity @p[distance=..3] run title @p actionbar {"text":"Мимо","color":"aqua"}
 execute if entity @p[distance=..3,gamemode=survival] run damage @p[distance=..3,gamemode=survival] 4 minecraft:magic by @s
+execute as @a[tag=storm.fight,distance=..3] at @s run function storm:boss/gust

@@ -69,3 +69,7 @@
 1	data/storm/recipe/carpet.json
 2	data/storm/recipe/hammer.json
 1	fabric.mod.json
+4	data/storm/recipe/artifact.json
+4	data/storm/tags/entity_type/wind_targets.json
+3	data/storm/function/gust/step.mcfunction
+3	data/storm/function/boss/gust.mcfunction
