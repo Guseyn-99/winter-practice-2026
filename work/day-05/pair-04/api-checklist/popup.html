@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Чек-лист API</title>
+  <link rel="stylesheet" href="popup.css">
+  <script src="popup.js" defer></script>
+</head>
+<body>
+  <main>
+    <header>
+      <img src="icon.png" alt="" width="44" height="44">
+      <div><h1>Чек-лист API</h1><p>Markdown для ручной проверки REST API</p></div>
+    </header>
+    <form id="form" novalidate>
+      <div class="request">
+        <label>Метод<select id="method">
+          <option>GET</option><option>POST</option><option>PUT</option>
+          <option>PATCH</option><option>DELETE</option>
+        </select></label>
+        <label>Путь без домена<input id="route" placeholder="/api/products/42" maxlength="160" spellcheck="false"></label>
+      </div>
+      <label>Код ответа<input id="status-code" placeholder="200" inputmode="numeric" maxlength="3"></label>
+      <label>Что проверить в ответе<textarea id="check" rows="2" maxlength="240" placeholder="Например, id товара равен 42"></textarea></label>
+      <button type="submit">Собрать чек-лист</button>
+    </form>
+    <p id="message" role="status"></p>
+    <section aria-label="Результат">
+      <div class="result-header">
+        <h2><label for="output">Markdown</label></h2>
+        <button id="copy" type="button" disabled>Копировать</button>
+      </div>
+      <textarea id="output" rows="6" readonly placeholder="Здесь появится готовый чек-лист"></textarea>
+    </section>
+  </main>
+</body>
+</html>
