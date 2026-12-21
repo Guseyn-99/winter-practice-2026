@@ -54,3 +54,7 @@ h1 { font-size: clamp(32px, 4vw, 43px); letter-spacing: -0.06em; line-height: 1.
 
 label { display: block; margin-top: 6px; font-size: 13px; }
 button[aria-pressed="true"] { background: #2939b6; }
+
+input[type="number"] { width: 110px; color: inherit; }
+#plot { margin-top: 8px; }
+button:disabled { cursor: default; }

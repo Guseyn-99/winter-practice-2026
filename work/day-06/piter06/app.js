@@ -196,6 +196,7 @@ el('load').onclick = async () => {
     el('heat').disabled = cafes.length === 0
     el('export').disabled = cafes.length === 0
     el('radius').disabled = false
+    showOutage()
     el('count').textContent = 'Всего в выборке: ' + cafes.length
   } catch (error) {
     const previous = cafes.length ? ' Показана предыдущая выборка.' : ''
@@ -243,4 +244,221 @@ el('export').onclick = () => {
   link.download = 'cafes.geojson'
   link.click()
   setTimeout(() => URL.revokeObjectURL(link.href), 1000)
+}
+
+const routeBase = 'https://router.project-osrm.org/route/v1/driving/'
+const coords = [museum, theatre].map(([lat, lon]) => lon + ',' + lat).join(';')
+const routeURL = routeBase + coords + '?overview=full&geometries=geojson'
+const tariffKey = 'piter06-kilometer-tariff'
+const defaultTariff = 30
+panel('Поездка от музея до театра', `
+  <button id="drive">Маршрут А → Б</button>
+  <button id="play" disabled>Пуск</button>
+  <output id="info" aria-live="polite">Автомобиль · OSRM</output>
+  <label for="tariff">Тариф, ₽ за км</label>
+  <input id="tariff" type="number" min="0" step="0.01" value="${defaultTariff}">
+  <output id="price" aria-live="polite"></output>`)
+
+let trip, road, car, path, frame
+
+function fare(meters, tariff = defaultTariff) {
+  return 100 + tariff * Math.ceil(meters / 1000)
+}
+
+function showPrice() {
+  const tariff = el('tariff')
+  if (tariff.value === '' || !tariff.validity.valid ||
+      !Number.isFinite(tariff.valueAsNumber)) {
+    el('price').textContent = 'Укажите тариф от 0 ₽ за км.'
+    return
+  }
+  el('price').textContent = trip
+    ? 'Цена · ' + fare(trip.distance, tariff.valueAsNumber)
+        .toLocaleString('ru-RU', {maximumFractionDigits: 2}) + ' ₽'
+    : 'Цена появится после построения маршрута.'
+}
+
+try {
+  const saved = localStorage.getItem(tariffKey)
+  if (saved !== null && saved.trim() && Number.isFinite(Number(saved)) && Number(saved) >= 0) {
+    el('tariff').value = saved
+  }
+} catch (error) {
+  console.warn('Не удалось прочитать тариф', error)
+}
+el('tariff').addEventListener('input', () => {
+  const tariff = el('tariff')
+  if (tariff.value !== '' && tariff.validity.valid && Number.isFinite(tariff.valueAsNumber)) {
+    try {
+      localStorage.setItem(tariffKey, String(tariff.valueAsNumber))
+    } catch (error) {
+      console.warn('Не удалось сохранить тариф', error)
+    }
+  }
+  showPrice()
+})
+showPrice()
+
+function paint() {
+  cancelAnimationFrame(frame)
+  if (road) road.remove()
+  if (car) car.remove()
+  road = L.geoJSON(trip.geometry, {color: orange, weight: 5}).addTo(map)
+  path = trip.geometry.coordinates.map(([lon, lat]) => [lat, lon])
+  car = dot(path[0], '#172529', 10).addTo(map)
+  map.fitBounds(road.getBounds(), {padding: [42, 42], maxZoom: 17})
+}
+
+el('drive').onclick = async () => {
+  el('drive').disabled = true
+  el('info').textContent = 'Строим маршрут…'
+  try {
+    const data = await getJSON(routeURL)
+    const result = data.routes?.[0]
+    if (!result || !Number.isFinite(result.distance) || !Number.isFinite(result.duration) ||
+        result.geometry?.type !== 'LineString' || result.geometry.coordinates.length < 2) {
+      throw Error('Нет маршрута')
+    }
+    trip = result
+    paint()
+    el('play').disabled = false
+    el('info').textContent = Math.round(trip.distance) + ' м · ' +
+      Math.ceil(trip.duration / 60) + ' мин'
+    showPrice()
+  } catch (error) {
+    el('info').textContent = 'OSRM: ' + error.message +
+      (trip ? '. Показан предыдущий маршрут.' : '')
+  } finally {
+    el('drive').disabled = false
+  }
+}
+
+el('play').onclick = () => {
+  cancelAnimationFrame(frame)
+  car.setLatLng(path[0])
+  const start = performance.now()
+  function move(now) {
+    const progress = Math.min(1, (now - start) / 8000)
+    const index = Math.floor(progress * (path.length - 1))
+    car.setLatLng(path[index])
+    if (progress < 1) frame = requestAnimationFrame(move)
+  }
+  frame = requestAnimationFrame(move)
+}
+
+const weatherURL = 'https://api.open-meteo.com/v1/forecast?' +
+  'latitude=' + theatre[0] + '&longitude=' + theatre[1] +
+  '&hourly=temperature_2m&timezone=Europe%2FMoscow&forecast_days=1'
+panel('Погода у театра', `
+  <button id="weather">Прогноз</button>
+  <output id="temp" aria-live="polite">Open-Meteo · МСК</output>
+  <canvas id="plot" role="img" aria-label="График температуры за сутки" hidden></canvas>
+  <label for="threshold">Температурный порог, °C</label>
+  <input id="threshold" type="number" value="0" step="any" disabled>
+  <output id="cold-hours" aria-live="polite"></output>`)
+
+let hours, chart
+function cold(values, threshold = 0) {
+  return values.filter(value => Number.isFinite(value) && value < threshold).length
+}
+
+function showColdHours() {
+  const threshold = el('threshold').valueAsNumber
+  el('cold-hours').textContent = Number.isFinite(threshold)
+    ? 'Часов ниже ' + threshold + ' °C: ' + cold(hours.temperature_2m, threshold)
+    : 'Укажите температурный порог.'
+}
+
+function graph() {
+  if (chart) chart.destroy()
+  el('plot').hidden = false
+  chart = new Chart(el('plot'), {
+    type: 'line',
+    data: {
+      labels: hours.time.map(time => time.slice(11, 16)),
+      datasets: [{
+        label: '°C', data: hours.temperature_2m,
+        borderColor: orange, pointRadius: 2, borderWidth: 2,
+      }],
+    },
+    options: {
+      animation: false,
+      plugins: {legend: {display: false}},
+      scales: {x: {ticks: {maxTicksLimit: 5}}},
+    },
+  })
+}
+
+el('threshold').addEventListener('input', showColdHours)
+el('weather').onclick = async () => {
+  el('weather').disabled = true
+  el('temp').textContent = 'Загружаем прогноз…'
+  try {
+    const result = (await getJSON(weatherURL)).hourly
+    if (!Array.isArray(result?.time) || !Array.isArray(result.temperature_2m) ||
+        result.time.length !== 24 || result.temperature_2m.length !== 24) {
+      throw Error('Не получен почасовой прогноз на сутки')
+    }
+    hours = result
+    graph()
+    el('threshold').disabled = false
+    const noon = hours.temperature_2m[12]
+    el('temp').textContent = hours.time[0].slice(0, 10) + ' · 12:00 · ' +
+      (Number.isFinite(noon) ? noon + ' °C' : 'нет значения') + ' · МСК'
+    showColdHours()
+  } catch (error) {
+    el('temp').textContent = 'Open-Meteo: ' + error.message +
+      (hours ? '. Показан предыдущий прогноз.' : '')
+  } finally {
+    el('weather').disabled = false
+  }
+}
+
+const cellResolution = 10
+const center = h3.latLngToCell(...theatre, cellResolution)
+const cells = h3.gridDisk(center, 2)
+const grid = L.layerGroup().addTo(map)
+let off = new Set()
+let elapsed = 0
+panel('Учебное отключение', `
+  <button id="reset">Сначала</button>
+  <button id="next" disabled>+5 мин</button>
+  <output id="stat" aria-live="polite"></output>`)
+
+function showOutage() {
+  if (!off.size) return
+  const affected = cafes.filter(cafe => off.has(
+    h3.latLngToCell(cafe.lat, cafe.lon, cellResolution))).length
+  el('stat').textContent = elapsed + ' мин · без света: ' + off.size +
+    ' из ' + cells.length + (el('radius').disabled
+      ? ' · загрузите кафе'
+      : ' · кафе в выборке: ' + affected)
+}
+
+function renderGrid() {
+  grid.clearLayers()
+  for (const id of cells) {
+    L.polygon(h3.cellToBoundary(id), {
+      color: '#172529', weight: 1, fillOpacity: 0.55,
+      fillColor: off.has(id) ? orange : '#9ddca2', interactive: false,
+    }).addTo(grid)
+  }
+  showOutage()
+  el('next').disabled = off.size === cells.length
+}
+
+el('reset').onclick = () => {
+  off = new Set([center])
+  elapsed = 0
+  map.setView(theatre, 16)
+  renderGrid()
+}
+el('next').onclick = () => {
+  const next = new Set(off)
+  for (const id of cells) {
+    if (h3.gridDisk(id, 1).some(neighbor => off.has(neighbor))) next.add(id)
+  }
+  off = next
+  elapsed += 5
+  renderGrid()
 }
