@@ -39,7 +39,7 @@ def show_difference(
 
 
 def run_experiment(count: int) -> None:
-    """Сравнивает память до и после создания указанного числа строк."""
+    """Сравнивает снимки до создания списка, после него и после удаления."""
     tracemalloc.start()
     try:
         before = tracemalloc.take_snapshot()
@@ -47,6 +47,8 @@ def run_experiment(count: int) -> None:
         after = tracemalloc.take_snapshot()
         current, peak = tracemalloc.get_traced_memory()
         created = len(records)
+        del records
+        after_delete = tracemalloc.take_snapshot()
     finally:
         tracemalloc.stop()
 
@@ -55,6 +57,7 @@ def run_experiment(count: int) -> None:
     print(f"Текущий объём трассируемой памяти: {format_memory(current)}")
     print(f"Пик трассируемой памяти:           {format_memory(peak)}")
     show_difference(before, after, "Снимок после создания минус исходный")
+    show_difference(after, after_delete, "После удаления списка")
 
 
 def main() -> None:
