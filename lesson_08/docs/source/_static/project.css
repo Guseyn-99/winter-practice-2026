@@ -1,6 +1,162 @@
-.sd-project-lead {
-  border-inline-start: 3px solid var(--color-brand-primary);
-  padding-inline-start: 1rem;
-  font-size: 1.08rem;
+body {
+  --content-padding: clamp(1.15rem, 3.2vw, 3rem);
+  --project-surface: color-mix(in srgb, var(--color-background-primary) 92%, var(--color-brand-primary));
+  --project-border: color-mix(in srgb, var(--color-background-primary) 76%, var(--color-brand-primary));
+}
+
+.content article {
   line-height: 1.65;
+}
+
+.content article h1 {
+  margin-bottom: 1.15rem;
+}
+
+.content article h2 {
+  margin-top: 2.45rem;
+  margin-bottom: .85rem;
+  line-height: 1.25;
+}
+
+.content article .project-hero {
+  padding: clamp(1.3rem, 4vw, 2.4rem);
+  border: 1px solid var(--project-border);
+  border-radius: 1.1rem;
+  background: var(--project-surface);
+}
+
+.project-hero > p {
+  max-width: 46ch;
+  margin: 0;
+  font-size: clamp(1rem, 1.7vw, 1.25rem);
+}
+
+.project-eyebrow > p {
+  margin: 0 0 .65rem;
+  color: var(--color-brand-content);
+  font-size: .85rem;
+  font-weight: 700;
+}
+
+.project-actions > p {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .55rem;
+  margin: 1.15rem 0 0;
+}
+
+.project-actions a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.65rem;
+  padding: .25rem .8rem;
+  border: 1px solid var(--project-border);
+  border-radius: .55rem;
+  font-size: .9rem;
+  font-weight: 650;
+  text-decoration: none;
+}
+
+.project-actions a:first-child {
+  border-color: var(--color-brand-primary);
+  background: var(--color-brand-primary);
+  color: var(--color-background-primary);
+}
+
+.project-actions a:hover {
+  text-decoration: underline;
+  text-underline-offset: .15em;
+}
+
+.project-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15.5rem), 1fr));
+  gap: .85rem;
+  margin: 1rem 0 1.8rem;
+}
+
+.content article .project-card {
+  padding: 1rem 1.1rem;
+  border: 1px solid var(--project-border);
+  border-radius: .75rem;
+  background: var(--project-surface);
+}
+
+.project-card p {
+  margin: 0;
+}
+
+.project-card p + p {
+  margin-top: .35rem;
+  font-size: .9rem;
+}
+
+.project-card p:first-child a {
+  font-weight: 700;
+}
+
+.content article table.project-table {
+  width: 100%;
+  margin: 1rem 0;
+  table-layout: auto;
+  border-collapse: separate;
+  border-spacing: 0;
+  border: 1px solid var(--project-border);
+  border-radius: .7rem;
+  overflow: hidden;
+}
+
+.content article table.project-table th,
+.content article table.project-table td {
+  padding: .65rem .85rem;
+  border: 0;
+  border-bottom: 1px solid var(--project-border);
+  vertical-align: top;
+  text-align: left;
+}
+
+.content article table.project-table th {
+  background: var(--project-surface);
+  font-size: .88rem;
+}
+
+.content article table.project-table tr:last-child td {
+  border-bottom: 0;
+}
+
+.project-table p {
+  margin: 0;
+}
+
+.content article .highlight pre {
+  padding: .85rem 1rem;
+}
+
+.content article .admonition {
+  margin-block: 1.4rem;
+}
+
+.content article dl.py {
+  margin-block: 1.15rem 1.85rem;
+}
+
+.content article dl.py > dt {
+  padding: .45rem .7rem;
+  border-radius: .45rem;
+}
+
+.content article dl.py dd {
+  margin-block: .55rem;
+}
+
+@media (max-width: 480px) {
+  .content article table.project-table th,
+  .content article table.project-table td {
+    padding: .45rem;
+    overflow-wrap: anywhere;
+  }
+
+  .project-actions a {
+    max-width: 100%;
+  }
 }
