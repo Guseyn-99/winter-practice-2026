@@ -1,0 +1,83 @@
+Python Library Documentation: module app.services.calculator in app.services
+
+NAME
+    app.services.calculator - Считает показатели по целым оценкам от 2 до 5.
+
+FUNCTIONS
+    calculate_average(grades: list[int]) -> float
+        Считает среднюю оценку за набор.
+
+        Args:
+            grades: Непустой список оценок от 2 до 5.
+
+        Returns:
+            Среднее арифметическое, округлённое до двух знаков после запятой.
+
+        Raises:
+            ValueError: Список пуст или содержит оценку вне допустимого диапазона.
+
+    calculate_max(grades: list[int]) -> int
+        Находит наибольшую оценку.
+
+        Args:
+            grades: Непустой список оценок от 2 до 5.
+
+        Returns:
+            Максимальная оценка из списка.
+
+        Raises:
+            ValueError: Список пуст или содержит оценку вне допустимого диапазона.
+
+    calculate_min(grades: list[int]) -> int
+        Находит наименьшую оценку.
+
+        Args:
+            grades: Непустой список оценок от 2 до 5.
+
+        Returns:
+            Минимальная оценка из списка.
+
+        Raises:
+            ValueError: Список пуст или содержит оценку вне допустимого диапазона.
+
+    grade_bounds(grades: list[int]) -> tuple[int, int]
+        Определяет границы набора оценок.
+
+        Args:
+            grades: Непустой список оценок от 2 до 5.
+
+        Returns:
+            Пара в порядке (минимум, максимум). Для одной оценки оба числа равны.
+
+        Raises:
+            ValueError: Список пуст или содержит оценку вне допустимого диапазона.
+
+FILE
+    app/services/calculator.py
+
+
+
+Python Library Documentation: module app.services.report_file in app.services
+
+NAME
+    app.services.report_file - Сохраняет готовый текст отчёта в UTF-8.
+
+FUNCTIONS
+    save_report(report: str, path: pathlib.Path) -> int
+        Записывает отчёт с заменой прежнего содержимого файла.
+
+        Args:
+            report: Готовый текст. Пустой текст создаёт пустой файл.
+            path: Путь в существующей папке. Файл может ещё не существовать.
+
+        Returns:
+            Количество строк. Завершающий перевод строки не добавляет строку.
+
+        Raises:
+            OSError: Файл нельзя создать или перезаписать, например папка отсутствует.
+            UnicodeEncodeError: Текст содержит символ, который нельзя записать в UTF-8.
+
+FILE
+    app/services/report_file.py
+
+
